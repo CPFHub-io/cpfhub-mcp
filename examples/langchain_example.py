@@ -1,28 +1,35 @@
+"""LangChain / LangGraph agent using the CPFHub remote MCP server.
+
+pip install langchain-mcp-adapters langgraph "langchain[openai]"
+export OPENAI_API_KEY=...  CPFHUB_API_KEY=...
+python examples/langchain_example.py
+"""
+
+import asyncio
 import os
-from langchain_community.tools import mcp
-from langchain_openai import ChatOpenAI
-from langchain.agents import initialize_agent, AgentType
 
-# Ensure your CPFHUB_API_KEY is set in your environment variables
-# os.environ["CPFHUB_API_KEY"] = "your_api_key_here"
+from langchain_mcp_adapters.client import MultiServerMCPClient
+from langgraph.prebuilt import create_react_agent
 
-# Initialize the LLM
-llm = ChatOpenAI(temperature=0, model="gpt-4")
 
-# Load the MCP tool
-# Note: You need to have the MCP server running or configured in your environment
-tools = mcp.load_mcp_tools("cpfhub-mcp")
+async def main():
+    client = MultiServerMCPClient(
+        {
+            "cpfhub": {
+                "transport": "streamable_http",
+                "url": "https://api.cpfhub.io/mcp",
+                "headers": {"x-api-key": os.environ["CPFHUB_API_KEY"]},
+            }
+        }
+    )
+    tools = await client.get_tools()  # lookup_cpf, lookup_cpf_realtime, get_quota_info
+    agent = create_react_agent("openai:gpt-4.1", tools)
 
-# Initialize the agent
-agent = initialize_agent(
-    tools,
-    llm,
-    agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-    verbose=True
-)
+    result = await agent.ainvoke(
+        {"messages": [{"role": "user", "content": "Is CPF 123.456.789-09, born 15/06/1990, regular at Receita Federal?"}]}
+    )
+    print(result["messages"][-1].content)
 
-# Run the agent
-cpf_to_lookup = "12345678900" # Replace with a valid CPF for testing
-response = agent.run(f"Look up the identity data for the Brazilian CPF number {cpf_to_lookup}")
 
-print(response)
+if __name__ == "__main__":
+    asyncio.run(main())
