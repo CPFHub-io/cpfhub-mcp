@@ -1,98 +1,66 @@
-# cpfhub-mcp: Official MCP Server for CPFHub.io
+# CPFHub MCP Server — Brazilian CPF lookup for AI agents
 
-🇺🇸 **English** | [🇧🇷 Português](#português)
+🇺🇸 English · [🇧🇷 Português](#-português)
 
-**Official [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for [CPFHub.io](https://cpfhub.io) — Brazilian CPF Lookup API for AI agents.**
+[![npm](https://img.shields.io/npm/v/@cpfhub/mcp)](https://www.npmjs.com/package/@cpfhub/mcp)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.cpfhub%2Fcpfhub-7b61ff)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.cpfhub/cpfhub)
+[![cpfhub/cpfhub-mcp MCP server](https://glama.ai/mcp/servers/cpfhub/cpfhub-mcp/badges/score.svg)](https://glama.ai/mcp/servers/cpfhub/cpfhub-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[![npm version](https://img.shields.io/npm/v/@cpfhub/mcp)](https://www.npmjs.com/package/@cpfhub/mcp)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+Official [Model Context Protocol](https://modelcontextprotocol.io) server for [CPFHub.io](https://www.cpfhub.io), the Brazilian CPF lookup API. Lets Claude, Cursor, VS Code, Windsurf and any MCP client:
 
----
+- look up a **CPF** (Brazilian taxpayer ID) and get **name, gender and birth date** (about 150 ms typical, not an SLA);
+- check the CPF's **situação cadastral (registration status) at Receita Federal in real time**, plus the death year and the official proof (about 1 s typical, not an SLA);
+- read the account's **credit balance**.
 
-## What is CPFHub.io?
-
-CPFHub.io is a REST API that returns identity data — full name, gender, and date of birth — from any Brazilian CPF number, in ~300ms, with 99.9% uptime and full LGPD compliance.
-
-**10M+ CPFs queried · 1,300+ active companies · 99.9% uptime**
-
----
+**6,000+ companies · 30M+ CPFs · Free plan: 50 credits/month, no credit card**
 
 ## Tools
 
-This MCP server exposes the following tools:
+| Tool | Input | Returns | Cost |
+|---|---|---|---|
+| `lookup_cpf` | `cpf` | `name`, `nameUpper`, `gender`, `birthDate`, `day`, `month`, `year` | 1 credit per CPF found (not found = free) |
+| `lookup_cpf_realtime` | `cpf`, `birth_date` (`DD/MM/AAAA` or `DDMMAAAA`) | `name`, `birthDate`, `situation`, `deathYear`, and when available `emissionDate`, `emissionTime`, `controlCode`, `validationUrl`, `validationHtmlUrl` | 1.5 credits, only on success |
+| `get_quota_info` | — | `plan`, `remainingCredits`, `usedCredits`, `billingStatus` | free |
 
-| Tool | Description |
-| :--- | :--- |
-| `get_person_by_cpf` | Retrieve identity data (full name, gender, date of birth) from a Brazilian CPF number |
-| `get_quota_information` | Retrieve remaining API credits and current plan status |
+`situation` is one of `REGULAR`, `PENDENTE DE REGULARIZAÇÃO`, `SUSPENSA`, `CANCELADA`, `NULA`, `TITULAR FALECIDO`. `deathYear` is always present (integer or `null`); `null` is not proof of life. A birth date that doesn't match, rate limits and Receita Federal outages are not billed.
 
-### Tool Definition
+## Option 1 — Remote server (recommended, nothing to install)
+
+Endpoint: `https://api.cpfhub.io/mcp` (Streamable HTTP). Send your API key in the `x-api-key` header.
+
+**Claude Code**
+
+```bash
+claude mcp add cpfhub --transport http https://api.cpfhub.io/mcp --header "x-api-key: $CPFHUB_API_KEY"
+```
+
+**Cursor / VS Code (`mcp.json`)**
 
 ```json
 {
-  "name": "get_person_by_cpf",
-  "description": "Retrieve identity data from a Brazilian CPF number",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "cpf": {
-        "type": "string",
-        "description": "Brazilian CPF number (digits only or formatted as XXX.XXX.XXX-XX)"
-      }
-    },
-    "required": ["cpf"]
+  "mcpServers": {
+    "cpfhub": {
+      "url": "https://api.cpfhub.io/mcp",
+      "headers": { "x-api-key": "YOUR_API_KEY" }
+    }
   }
 }
 ```
 
----
+**Claude Desktop / claude.ai:** Settings → Connectors → Add custom connector → URL `https://api.cpfhub.io/mcp?api_key=YOUR_API_KEY`. The key is stored in the URL: don't share it or screenshot it.
 
-## Quick Start
-
-```bash
-# Set your API key
-export CPFHUB_API_KEY=your_api_key_here
-
-# Run the MCP server directly with npx (no install needed)
-npx @cpfhub/mcp
-```
-
-Get your free API key at [app.cpfhub.io](https://app.cpfhub.io) — no credit card required.
-
----
-
-## curl Example
+Test without spending credits:
 
 ```bash
-curl -X GET "https://api.cpfhub.io/cpf/12345678909" \
-  -H "x-api-key: YOUR_API_KEY"
+curl -s https://api.cpfhub.io/mcp -H "x-api-key: $CPFHUB_API_KEY" \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-**Response:**
+## Option 2 — Local package (stdio via npx)
 
-```json
-{
-  "success": true,
-  "data": {
-    "cpf": "12345678909",
-    "name": "Fulano de Tal",
-    "nameUpper": "FULANO DE TAL",
-    "gender": "M",
-    "birthDate": "15/06/1990",
-    "day": 15,
-    "month": 6,
-    "year": 1990
-  }
-}
-```
-
----
-
-## Configuration
-
-### Claude Desktop
-
-Add the following to your `claude_desktop_config.json`:
+For clients without HTTP support. Each call still goes to the CPFHub.io API, so you need internet and an API key.
 
 ```json
 {
@@ -100,329 +68,58 @@ Add the following to your `claude_desktop_config.json`:
     "cpfhub": {
       "command": "npx",
       "args": ["-y", "@cpfhub/mcp"],
-      "env": {
-        "CPFHUB_API_KEY": "YOUR_API_KEY_HERE"
-      }
+      "env": { "CPFHUB_API_KEY": "YOUR_API_KEY" }
     }
   }
 }
 ```
 
-### Cursor
+Version 1.1.0 or later has the same three tools as the remote server. On the older `1.0.1`, only `lookup_cpf` works: update (`npx -y @cpfhub/mcp@latest`) or use the remote server.
 
-1. Go to **Settings** > **Features** > **MCP**.
-2. Click **+ Add New MCP Server**.
-3. Name: `CPFHub`
-4. Type: `command`
-5. Command: `export CPFHUB_API_KEY=YOUR_API_KEY_HERE && npx -y @cpfhub/mcp`
+The local server starts without a key (so clients can list the tools); each call then explains how to set `CPFHUB_API_KEY`. Real-time calls wait up to 60 s and are never retried automatically.
 
-### Windsurf
+## Example prompts
 
-Add to your MCP configuration file:
+- "Check CPF 123.456.789-09 and tell me the holder's name and birth date."
+- "Is CPF 123.456.789-09 (born 15/06/1990) regular at Receita Federal?"
+- "How many CPFHub credits do I have left?"
 
-```json
-{
-  "mcpServers": {
-    "cpfhub": {
-      "command": "npx",
-      "args": ["-y", "@cpfhub/mcp"],
-      "env": {
-        "CPFHUB_API_KEY": "YOUR_API_KEY_HERE"
-      }
-    }
-  }
-}
-```
+## Good practice for agents
 
----
-
-## OpenAI Function Calling Example
-
-```python
-import os
-import json
-import requests
-from openai import OpenAI
-
-client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-CPFHUB_API_KEY = os.environ["CPFHUB_API_KEY"]
-
-tools = [
-    {
-        "type": "function",
-        "function": {
-            "name": "get_person_by_cpf",
-            "description": "Retrieve identity data from a Brazilian CPF number",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "cpf": {"type": "string", "description": "Brazilian CPF number"}
-                },
-                "required": ["cpf"],
-            },
-        },
-    }
-]
-
-def get_person_by_cpf(cpf: str) -> dict:
-    response = requests.get(
-        f"https://api.cpfhub.io/cpf/{cpf.replace('.', '').replace('-', '')}",
-        headers={"x-api-key": CPFHUB_API_KEY},
-    )
-    return response.json()
-
-messages = [{"role": "user", "content": "Who is the person with CPF 123.456.789-09?"}]
-response = client.chat.completions.create(model="gpt-4o", messages=messages, tools=tools)
-message = response.choices[0].message
-
-if message.tool_calls:
-    args = json.loads(message.tool_calls[0].function.arguments)
-    result = get_person_by_cpf(args["cpf"])
-    print(result)
-```
-
----
-
-## LangChain Example
-
-See [`examples/langchain_example.py`](examples/langchain_example.py) for a full LangChain agent integration example.
-
----
-
-## Requirements
-
-- Node.js 18 or higher
-- A valid API key from [app.cpfhub.io](https://app.cpfhub.io)
-
----
+- Confirm the CPF with the user before looking it up, and don't repeat full CPFs in the chat.
+- For real-time checks, ask for the birth date; a mismatch returns an error and costs nothing.
+- Don't retry a real-time lookup after a client timeout (the call may have completed and been billed). Check `get_quota_info` first.
+- Need many CPFs? Use the REST bulk endpoint (`POST /cpf/bulk`, up to 10,000) instead of looping the tool.
 
 ## Links
 
-| Resource | URL |
-| :--- | :--- |
-| Documentation | [https://cpfhub.io/documentacao](https://cpfhub.io/documentacao) |
-| Dashboard | [https://app.cpfhub.io](https://app.cpfhub.io) |
-| OpenAPI Specification | [https://github.com/cpfhub/cpfhub-openapi](https://github.com/cpfhub/cpfhub-openapi) |
-| Node.js SDK | [https://github.com/cpfhub/cpfhub-node](https://github.com/cpfhub/cpfhub-node) |
-| Python SDK | [https://github.com/cpfhub/cpfhub-python](https://github.com/cpfhub/cpfhub-python) |
-| All SDKs | [https://github.com/cpfhub](https://github.com/cpfhub) |
+[Get a free API key](https://app.cpfhub.io) · [MCP docs](https://www.cpfhub.io/documentacao/ai/mcp) · [API docs](https://www.cpfhub.io/documentacao) · [Pricing](https://www.cpfhub.io/precos) · [OpenAPI](https://www.cpfhub.io/openapi.yaml) · [llms.txt](https://www.cpfhub.io/llms.txt) · [Status](https://app.cpfhub.io/status)
 
----
+## Pricing
+
+Free: 50 credits/month, no card (SLA 95%). Pro: monthly credit tiers, e.g. R$ 149/month for 1,000 credits (SLA 99%). Corporate: custom (SLA 99.9%). `lookup_cpf` = 1 credit, `lookup_cpf_realtime` = 1.5 credits. [cpfhub.io/precos](https://www.cpfhub.io/precos)
+
+CPFHub does not offer CNPJ, address, mother's name, reverse (name → CPF) lookup or biometrics.
+
+## Development
+
+```bash
+npm install
+npm test        # builds and runs the unit tests (mocked HTTP, no credits)
+```
 
 ## License
 
-MIT © [CPFHub.io](https://cpfhub.io)
+MIT
 
 ---
 
-# Português
+## 🇧🇷 Português
 
-[🇺🇸 English](#cpfhub-mcp-official-mcp-server-for-cpfhubio) | 🇧🇷 **Português**
+Servidor MCP oficial da [CPFHub.io](https://www.cpfhub.io). Com ele, Claude, Cursor e outros agentes consultam CPF direto na conversa:
 
-**Servidor [Model Context Protocol (MCP)](https://modelcontextprotocol.io) oficial para [CPFHub.io](https://cpfhub.io) — API de Consulta de CPF Brasileiro para agentes de IA.**
+- `lookup_cpf`: Consulta Simples (nome, gênero e data de nascimento; cerca de 150 ms, tempo típico, não é SLA; 1 crédito por CPF encontrado).
+- `lookup_cpf_realtime`: Consulta em Tempo Real na Receita Federal (situação cadastral, ano do óbito e comprovante; cerca de 1 segundo, tempo típico, não é SLA; 1,5 crédito só quando dá certo). Exige a data de nascimento.
+- `get_quota_info`: saldo de créditos (não consome crédito).
 
----
-
-## O que é o CPFHub.io?
-
-O CPFHub.io é uma API REST que retorna dados de identidade — nome completo, gênero e data de nascimento — de qualquer CPF brasileiro, em ~300ms, com 99,9% de uptime e total conformidade com a LGPD.
-
-**10M+ CPFs consultados · 1.300+ empresas ativas · 99,9% uptime**
-
----
-
-## Ferramentas (Tools)
-
-Este servidor MCP expõe as seguintes ferramentas:
-
-| Ferramenta | Descrição |
-| :--- | :--- |
-| `get_person_by_cpf` | Recupera dados de identidade (nome completo, gênero, data de nascimento) a partir de um CPF brasileiro |
-| `get_quota_information` | Recupera os créditos de API restantes e o status do plano atual |
-
-### Definição da Ferramenta
-
-```json
-{
-  "name": "get_person_by_cpf",
-  "description": "Retrieve identity data from a Brazilian CPF number",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "cpf": {
-        "type": "string",
-        "description": "Brazilian CPF number (digits only or formatted as XXX.XXX.XXX-XX)"
-      }
-    },
-    "required": ["cpf"]
-  }
-}
-```
-
----
-
-## Início Rápido
-
-```bash
-# Configure sua chave de API
-export CPFHUB_API_KEY=sua_chave_de_api_aqui
-
-# Execute o servidor MCP diretamente com npx (sem instalação)
-npx @cpfhub/mcp
-```
-
-Obtenha sua chave de API gratuita em [app.cpfhub.io](https://app.cpfhub.io) — sem cartão de crédito.
-
----
-
-## Exemplo curl
-
-```bash
-curl -X GET "https://api.cpfhub.io/cpf/12345678909" \
-  -H "x-api-key: SUA_CHAVE_DE_API"
-```
-
-**Resposta:**
-
-```json
-{
-  "success": true,
-  "data": {
-    "cpf": "12345678909",
-    "name": "Fulano de Tal",
-    "nameUpper": "FULANO DE TAL",
-    "gender": "M",
-    "birthDate": "15/06/1990",
-    "day": 15,
-    "month": 6,
-    "year": 1990
-  }
-}
-```
-
----
-
-## Configuração
-
-### Claude Desktop
-
-Adicione o seguinte ao seu `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "cpfhub": {
-      "command": "npx",
-      "args": ["-y", "@cpfhub/mcp"],
-      "env": {
-        "CPFHUB_API_KEY": "SUA_CHAVE_DE_API_AQUI"
-      }
-    }
-  }
-}
-```
-
-### Cursor
-
-1. Acesse **Settings** > **Features** > **MCP**.
-2. Clique em **+ Add New MCP Server**.
-3. Nome: `CPFHub`
-4. Tipo: `command`
-5. Comando: `export CPFHUB_API_KEY=SUA_CHAVE_DE_API_AQUI && npx -y @cpfhub/mcp`
-
-### Windsurf
-
-Adicione ao seu arquivo de configuração MCP:
-
-```json
-{
-  "mcpServers": {
-    "cpfhub": {
-      "command": "npx",
-      "args": ["-y", "@cpfhub/mcp"],
-      "env": {
-        "CPFHUB_API_KEY": "SUA_CHAVE_DE_API_AQUI"
-      }
-    }
-  }
-}
-```
-
----
-
-## Exemplo com OpenAI Function Calling
-
-```python
-import os
-import json
-import requests
-from openai import OpenAI
-
-client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-CPFHUB_API_KEY = os.environ["CPFHUB_API_KEY"]
-
-tools = [
-    {
-        "type": "function",
-        "function": {
-            "name": "get_person_by_cpf",
-            "description": "Retrieve identity data from a Brazilian CPF number",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "cpf": {"type": "string", "description": "Brazilian CPF number"}
-                },
-                "required": ["cpf"],
-            },
-        },
-    }
-]
-
-def get_person_by_cpf(cpf: str) -> dict:
-    response = requests.get(
-        f"https://api.cpfhub.io/cpf/{cpf.replace('.', '').replace('-', '')}",
-        headers={"x-api-key": CPFHUB_API_KEY},
-    )
-    return response.json()
-
-messages = [{"role": "user", "content": "Quem é a pessoa com CPF 123.456.789-09?"}]
-response = client.chat.completions.create(model="gpt-4o", messages=messages, tools=tools)
-message = response.choices[0].message
-
-if message.tool_calls:
-    args = json.loads(message.tool_calls[0].function.arguments)
-    result = get_person_by_cpf(args["cpf"])
-    print(result)
-```
-
----
-
-## Exemplo com LangChain
-
-Veja [`examples/langchain_example.py`](examples/langchain_example.py) para um exemplo completo de integração com agente LangChain.
-
----
-
-## Requisitos
-
-- Node.js 18 ou superior
-- Uma chave de API válida de [app.cpfhub.io](https://app.cpfhub.io)
-
----
-
-## Links
-
-| Recurso | URL |
-| :--- | :--- |
-| Documentação | [https://cpfhub.io/documentacao](https://cpfhub.io/documentacao) |
-| Dashboard | [https://app.cpfhub.io](https://app.cpfhub.io) |
-| Especificação OpenAPI | [https://github.com/cpfhub/cpfhub-openapi](https://github.com/cpfhub/cpfhub-openapi) |
-| SDK Node.js | [https://github.com/cpfhub/cpfhub-node](https://github.com/cpfhub/cpfhub-node) |
-| SDK Python | [https://github.com/cpfhub/cpfhub-python](https://github.com/cpfhub/cpfhub-python) |
-| Todos os SDKs | [https://github.com/cpfhub](https://github.com/cpfhub) |
-
----
-
-## Licença
-
-MIT © [CPFHub.io](https://cpfhub.io)
+Servidor remoto (recomendado): `https://api.cpfhub.io/mcp` com o header `x-api-key`. Plano grátis com 50 créditos por mês, sem cartão: [app.cpfhub.io](https://app.cpfhub.io) · [Documentação do MCP](https://www.cpfhub.io/documentacao/ai/mcp)

@@ -1,14 +1,47 @@
-{
-  "name": "get_person_by_cpf",
-  "description": "Retrieve identity data from a Brazilian CPF number",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "cpf": {
-        "type": "string",
-        "description": "Brazilian CPF number (digits only or formatted as XXX.XXX.XXX-XX)"
-      }
-    },
-    "required": ["cpf"]
+[
+  {
+    "name": "lookup_cpf",
+    "description": "Consulta Simples de um CPF brasileiro na CPFHub.io (GET /cpf/{cpf}). Retorna nome, gênero e data de nascimento. Custa 1 crédito por CPF encontrado; CPF não encontrado não é cobrado. Não retorna situação cadastral: para isso use lookup_cpf_realtime.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "cpf": {
+          "type": "string",
+          "description": "CPF a ser consultado (apenas números ou formatado, ex.: 123.456.789-09)"
+        }
+      },
+      "required": [
+        "cpf"
+      ]
+    }
+  },
+  {
+    "name": "lookup_cpf_realtime",
+    "description": "Consulta um CPF brasileiro em tempo real na Receita Federal pela CPFHub.io (POST /cpf/realtime). Retorna nome, data de nascimento, situação cadastral (REGULAR, PENDENTE DE REGULARIZAÇÃO, SUSPENSA, CANCELADA, NULA, TITULAR FALECIDO), deathYear (number | null, sempre presente; null não prova que a pessoa está viva) e, quando disponíveis, emissionDate, emissionTime, controlCode, validationUrl e validationHtmlUrl. Exige CPF e data de nascimento. Custa 1,5 crédito, só quando a consulta dá certo; data de nascimento divergente, limite por minuto e falhas da Receita não são cobrados. Não repita a chamada depois de um timeout.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "cpf": {
+          "type": "string",
+          "description": "CPF a ser consultado (apenas números ou formatado)"
+        },
+        "birth_date": {
+          "type": "string",
+          "description": "Data de nascimento do titular no formato DD/MM/AAAA ou DDMMAAAA"
+        }
+      },
+      "required": [
+        "cpf",
+        "birth_date"
+      ]
+    }
+  },
+  {
+    "name": "get_quota_info",
+    "description": "Retorna o plano e o saldo de créditos da conta CPFHub.io (GET /quota): plan, remainingCredits, usedCredits, billingStatus. Não consome crédito.",
+    "parameters": {
+      "type": "object",
+      "properties": {}
+    }
   }
-}
+]

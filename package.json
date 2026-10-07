@@ -1,49 +1,64 @@
 {
   "name": "@cpfhub/mcp",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "mcpName": "io.github.cpfhub/cpfhub",
-  "description": "Official Model Context Protocol (MCP) server for CPFHub.io. Query Brazilian CPF data directly from AI agents like Claude, Cursor, and Windsurf.",
-  "main": "dist/index.js",
+  "description": "Official MCP server for CPFHub.io: Brazilian CPF lookup (name, gender, birth date) and real-time Receita Federal check (situação cadastral, death year) for Claude, Cursor, VS Code and other AI agents.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "cpf",
+    "cpf-api",
+    "consulta-cpf",
+    "cpf-lookup",
+    "situacao-cadastral",
+    "receita-federal",
+    "brazil",
+    "brasil",
+    "cpfhub",
+    "claude",
+    "cursor",
+    "ai-agent"
+  ],
+  "homepage": "https://www.cpfhub.io/documentacao/ai/mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cpfhub/cpfhub-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cpfhub/cpfhub-mcp/issues"
+  },
+  "license": "MIT",
+  "author": "CPFHub.io <suporte@cpfhub.io> (https://www.cpfhub.io)",
   "type": "module",
+  "main": "dist/server.js",
+  "exports": {
+    ".": "./dist/server.js"
+  },
   "bin": {
     "cpfhub-mcp": "dist/index.js"
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "server.json"
   ],
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
+    "test": "npm run build && node --test test/server.test.mjs",
     "prepare": "npm run build"
   },
-  "keywords": [
-    "mcp",
-    "model-context-protocol",
-    "cpf",
-    "cpf-lookup",
-    "cpfhub",
-    "brazil",
-    "identity-verification",
-    "kyc",
-    "claude",
-    "cursor",
-    "ai-agent"
-  ],
-  "author": "CPFHub.io <contato@cpfhub.io> (https://cpfhub.io)",
-  "license": "MIT",
-  "homepage": "https://cpfhub.io",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/cpfhub/cpfhub-mcp"
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.1",
-    "axios": "^1.6.0"
+    "@modelcontextprotocol/sdk": "^1.24.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.6.0"
   }
 }
