@@ -12,6 +12,7 @@ function mockFetch(...responses) {
     calls.push({ url, init, body: init.body ? JSON.parse(init.body) : undefined });
     const r = responses.shift();
     if (!r) throw new Error('unexpected call');
+    if (r instanceof Error) throw r;
     if (r.hang) return new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(new Error('aborted'))));
     return new Response(JSON.stringify(r.body), { status: r.status ?? 200, headers: { 'content-type': 'application/json', ...(r.headers ?? {}) } });
   };
@@ -45,6 +46,17 @@ test('lookup_cpf: GET /cpf/{digits} with x-api-key', async () => {
   assert.equal(f.calls[0].url, 'https://api.cpfhub.io/cpf/12345678909');
   assert.equal(f.calls[0].init.method, 'GET');
   assert.equal(f.calls[0].init.headers['x-api-key'], 'k');
+});
+
+test('redirects and network errors do not leak the key or the CPF', async () => {
+  const f = mockFetch({ status: 302, body: {}, headers: { location: 'https://example.com/' } }, new Error('failed https://api.cpfhub.io/cpf/12345678909'));
+  const client = await connect({ apiKey: 'k', fetch: f });
+  const call = () => client.callTool({ name: 'lookup_cpf', arguments: { cpf: '12345678909' } });
+  assert.equal((await call()).isError, true);
+  assert.equal(f.calls[0].init.redirect, 'manual');
+  const res = await call();
+  assert.equal(res.isError, true);
+  assert.ok(!res.content[0].text.includes('12345678909'));
 });
 
 test('lookup_cpf_realtime: POST /cpf/realtime, deathYear kept as null', async () => {
