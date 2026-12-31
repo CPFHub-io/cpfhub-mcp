@@ -10,6 +10,7 @@ Official [Model Context Protocol](https://modelcontextprotocol.io) server for [C
 - **CPF lookup:** get the name, gender and date of birth from a CPF (individual taxpayer ID), or check it at Receita Federal in real time.
 - **CNPJ lookup (KYB):** look up a CNPJ (company ID) and get legal name, status, address, activities and partners, with partners' CPFs masked.
 - **Identity verification (KYC):** create links with ID document, selfie and liveness check.
+- **Electronic signature:** create, send and track documents.
 - **At scale:** run batches of up to 10,000 records and manage webhooks.
 
 **10,000+ companies · 50M+ validations · Free plan with 50 credits/month, no credit card**
@@ -24,7 +25,7 @@ Official [Model Context Protocol](https://modelcontextprotocol.io) server for [C
 
 Create your key at [app.cpfhub.io/api-keys](https://app.cpfhub.io/api-keys). Keep it in the header: never put it in the URL or in the conversation.
 
-**Claude (app and claude.ai):** open **Settings > Connectors > Add custom connector**, enter the URL above, choose **API key** and send your key in the `x-api-key` header.
+**Claude (app and claude.ai):** open **Settings > Connectors**, add a custom connector with the URL above, choose **API key** as the sign-in method and send the key in a custom header named `x-api-key`.
 
 **Claude Code**
 
@@ -45,19 +46,22 @@ claude mcp add cpfhub --transport http https://api.cpfhub.io/mcp --header "x-api
 }
 ```
 
-**VS Code** (`.vscode/mcp.json`)
+**VS Code with Copilot** (`.mcp.json` in the project root, or `~/.copilot/mcp-config.json` for all projects)
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "cpfhub": {
       "type": "http",
       "url": "https://api.cpfhub.io/mcp",
-      "headers": { "x-api-key": "YOUR_API_KEY" }
+      "headers": { "x-api-key": "YOUR_API_KEY" },
+      "tools": ["*"]
     }
   }
 }
 ```
+
+If the file goes into a repository, do not store the key in it.
 
 Windsurf, Gemini CLI, Codex CLI, Cline and Zed: see the [setup guide](https://www.cpfhub.io/en/documentation/ai/mcp). ChatGPT connectors do not accept API keys, so this server does not work there yet.
 
@@ -89,6 +93,16 @@ Costs are the defaults and match the REST API.
 | `bulk_lookup_cnpj` | Up to 10,000 CNPJs | 1 credit per CNPJ found |
 | `get_bulk_job` | Status and results of a batch | Free |
 
+### Electronic signature
+
+| Tool | What it does | Cost |
+|---|---|---|
+| `create_sign_document` | Creates a draft from a PDF of up to 20 MB | Free |
+| `send_sign_document` | Sends the draft to the signers | 3 credits per completed document, plus any verifications requested |
+| `get_sign_document` | Status of the document and its signers | Free |
+| `download_sign_document` | Original PDF, signed PDF or manifest | Free |
+| `cancel_sign_document` | Cancels a document | Free |
+
 ### Account, docs and webhooks
 
 | Tool | What it does | Cost |
@@ -101,7 +115,9 @@ Costs are the defaults and match the REST API.
 | `test_webhook` | Sends a test event | Free |
 | `list_webhook_deliveries` | Recent deliveries and errors | Free |
 
-The tools you see depend on the products available to your account.
+The tools you see depend on the products available to your account. The electronic signature tools appear only when the connection has a valid key.
+
+Per-minute limits are shared with the REST API. By default, each key has 30 requests per minute for `lookup_cpf` and `lookup_cnpj` combined, and 5 for `lookup_cpf_realtime`. When an error includes `retry_after`, wait that many seconds.
 
 ## Try it
 
@@ -115,7 +131,7 @@ The tools you see depend on the products available to your account.
 - Ask before any call that uses credits.
 - A name and a CPF do not prove identity. To confirm who is on the other side, use `create_kyc_link`.
 - "Not found" is a normal result and uses no credits. Do not retry it.
-- Do not repeat a real-time lookup or a batch after a timeout: it may have completed and been charged.
+- Do not repeat a paid lookup or a batch after a timeout: it may have completed and been charged.
 - For a list, use a batch tool instead of calling the lookup in a loop.
 - Do not repeat full CPFs in the conversation or write them to logs.
 
@@ -125,7 +141,7 @@ Use the remote server. The npm package `@cpfhub/mcp` is a smaller local alternat
 
 ## Links
 
-[MCP docs](https://www.cpfhub.io/en/documentation/ai/mcp) · [API docs](https://www.cpfhub.io/en/documentation) · [Pricing](https://www.cpfhub.io/en/pricing) · [KYB in Brazil](https://www.cpfhub.io/en/blog/kyb-brazil-cnpj) · [Status](https://app.cpfhub.io/status) · [Privacy (Portuguese)](https://www.cpfhub.io/privacidade)
+[MCP docs](https://www.cpfhub.io/en/documentation/ai/mcp) · [API docs](https://www.cpfhub.io/en/documentation) · [Pricing](https://www.cpfhub.io/en/pricing) · [KYB in Brazil](https://www.cpfhub.io/en/blog/kyb-brazil-cnpj) · [Status](https://app.cpfhub.io/status) · [Privacy](https://www.cpfhub.io/en/privacy)
 
 CPFHub.io is a private company and is not affiliated with Receita Federal. Every lookup requires a legitimate purpose and a legal basis under Brazil's data protection law (LGPD).
 
@@ -138,6 +154,7 @@ Servidor MCP oficial da [CPFHub.io](https://www.cpfhub.io). Com ele, Claude, Cur
 - **Consulta de CPF:** nome, gênero e data de nascimento, ou situação cadastral em tempo real na Receita Federal.
 - **Consulta de CNPJ (KYB):** razão social, situação cadastral, endereço, atividades e sócios.
 - **Verificação de identidade (KYC):** links com documento, selfie e prova de vida.
+- **Assinatura eletrônica:** crie, envie e acompanhe documentos.
 - **Lote e webhooks:** até 10.000 registros por envio e avisos automáticos para o seu sistema.
 
 Mais de 10.000 empresas e 50 milhões de validações. O plano Grátis tem 50 créditos por mês, sem cartão.
