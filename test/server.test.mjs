@@ -28,7 +28,7 @@ async function connect(opts) {
   return client;
 }
 
-test('lists the same 3 tools as the remote server', async () => {
+test('lists the 3 tools of the local package', async () => {
   const client = await connect({ apiKey: 'k', fetch: mockFetch() });
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name), ['lookup_cpf', 'lookup_cpf_realtime', 'get_quota_info']);
