@@ -23,10 +23,10 @@
   "homepage": "https://www.cpfhub.io/documentacao/ai/mcp",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cpfhub/cpfhub-mcp.git"
+    "url": "git+https://github.com/CPFHub-io/cpfhub-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/cpfhub/cpfhub-mcp/issues"
+    "url": "https://github.com/CPFHub-io/cpfhub-mcp/issues"
   },
   "license": "MIT",
   "author": "CPFHub.io <suporte@cpfhub.io> (https://www.cpfhub.io)",

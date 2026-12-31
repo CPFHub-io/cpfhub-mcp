@@ -1,4 +1,4 @@
-# CPFHub.io MCP Server: KYC, KYB and CPF/CNPJ lookup for AI agents
+# CPFHub.io MCP Server: CPF and CNPJ lookup for AI agents
 
 🇺🇸 English · [🇧🇷 Português](#-português)
 
@@ -7,8 +7,9 @@
 
 Official [Model Context Protocol](https://modelcontextprotocol.io) server for [CPFHub.io](https://www.cpfhub.io/en). Claude, Cursor, VS Code and other MCP clients can verify people and companies in Brazil during a conversation:
 
-- **KYC:** look up a CPF (individual taxpayer ID), check it at Receita Federal in real time, and create Identity Verification links with ID document, selfie and liveness.
-- **KYB:** look up a CNPJ (company ID) and get legal name, status, address, activities and partners, with partners' CPFs masked.
+- **CPF lookup:** get the name, gender and date of birth from a CPF (individual taxpayer ID), or check it at Receita Federal in real time.
+- **CNPJ lookup (KYB):** look up a CNPJ (company ID) and get legal name, status, address, activities and partners, with partners' CPFs masked.
+- **Identity verification (KYC):** create links with ID document, selfie and liveness check.
 - **At scale:** run batches of up to 10,000 records and manage webhooks.
 
 **10,000+ companies · 50M+ validations · Free plan with 50 credits/month, no credit card**
@@ -64,7 +65,7 @@ Windsurf, Gemini CLI, Codex CLI, Cline and Zed: see the [setup guide](https://ww
 
 Costs are the defaults and match the REST API.
 
-### KYC: people
+### People: CPF and identity
 
 | Tool | What it does | Cost |
 |---|---|---|
@@ -73,7 +74,7 @@ Costs are the defaults and match the REST API.
 | `create_kyc_link` | Creates an Identity Verification link: ID document, selfie and liveness | Free to create; 5 credits per processed session |
 | `get_kyc_link` | Status and decision of a verification | Free |
 
-### KYB: companies
+### Companies: CNPJ
 
 | Tool | What it does | Cost |
 |---|---|---|
@@ -134,8 +135,9 @@ CPFHub.io is a private company and is not affiliated with Receita Federal. Every
 
 Servidor MCP oficial da [CPFHub.io](https://www.cpfhub.io). Com ele, Claude, Cursor, VS Code e outros agentes verificam pessoas e empresas na conversa:
 
-- **KYC:** consulta de CPF, consulta em tempo real na Receita Federal e links de Verificação de Identidade com documento, selfie e prova de vida.
-- **KYB:** consulta de CNPJ com razão social, situação cadastral, endereço, atividades e sócios.
+- **Consulta de CPF:** nome, gênero e data de nascimento, ou situação cadastral em tempo real na Receita Federal.
+- **Consulta de CNPJ (KYB):** razão social, situação cadastral, endereço, atividades e sócios.
+- **Verificação de identidade (KYC):** links com documento, selfie e prova de vida.
 - **Lote e webhooks:** até 10.000 registros por envio e avisos automáticos para o seu sistema.
 
 Mais de 10.000 empresas e 50 milhões de validações. O plano Grátis tem 50 créditos por mês, sem cartão.
