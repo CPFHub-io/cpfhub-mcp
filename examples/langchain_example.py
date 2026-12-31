@@ -22,7 +22,7 @@ async def main():
             }
         }
     )
-    tools = await client.get_tools()  # lookup_cpf, lookup_cpf_realtime, get_quota_info
+    tools = await client.get_tools()  # every tool available to your account; filter them if you need only some
     agent = create_react_agent("openai:gpt-4.1", tools)
 
     result = await agent.ainvoke(
