@@ -4,7 +4,7 @@ import { ApiOptions, CPFHubApiError, getQuota, lookupCpf, lookupCpfRealtime } fr
 
 export const VERSION = '1.1.0';
 
-/** Same tool names and inputs as the remote server at https://api.cpfhub.io/mcp. */
+/** A subset of the remote server's tools (https://api.cpfhub.io/mcp), with the same names. */
 export const TOOLS = [
   {
     name: 'lookup_cpf',

@@ -2,7 +2,7 @@
 
 export const BASE_URL = 'https://api.cpfhub.io';
 export const DEFAULT_TIMEOUT_MS = 30_000;
-/** Receita Federal answers in about 1 s, but it can take longer. */
+/** Receita Federal can take longer than the other calls. */
 export const REALTIME_TIMEOUT_MS = 60_000;
 
 export class CPFHubApiError extends Error {
@@ -83,9 +83,11 @@ export async function callApi(
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
+      // fetch keeps custom headers on a cross-origin redirect: following one would leak x-api-key.
+      redirect: 'manual',
     });
     text = await res.text();
-  } catch (err) {
+  } catch {
     if (controller.signal.aborted) {
       throw new CPFHubApiError(
         realtime
@@ -94,7 +96,8 @@ export async function callApi(
         0,
       );
     }
-    throw new CPFHubApiError(`Could not reach the CPFHub API: ${(err as Error)?.message ?? err}`, 0);
+    // The original message may contain the URL, which has the CPF.
+    throw new CPFHubApiError('Could not reach the CPFHub.io API.', 0);
   } finally {
     clearTimeout(timer);
   }
